@@ -1,6 +1,6 @@
 Flask==3.0.0
 transformers==4.37.2
-torch==2.2.0
+torch==2.5.1
 sentencepiece
 PyPDF2
 python-docx
