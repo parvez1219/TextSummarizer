@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AI Text Summarizer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+/* ---------- BASE ---------- */
+body {
+    font-family: "Segoe UI", sans-serif;
+    background: #eef5ff;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    justify-content: center;
+    animation: fadeIn 0.5s ease-in-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.container {
+    width: 95%;
+    max-width: 780px;
+    background: #ffffff;
+    padding: 30px;
+    margin-top: 40px;
+    border-radius: 22px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.12);
+    animation: slideUp 0.6s ease;
+}
+
+@keyframes slideUp {
+    from { opacity: 0; transform: translateY(25px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.container:hover {
+    box-shadow: 0 16px 40px rgba(0,0,0,0.16);
+}
+
+h2 {
+    text-align: center;
+    margin-bottom: 20px;
+    color: #0d1a35;
+}
+
+/* ---------- TABS ---------- */
+.tab-menu {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.tab-menu button {
+    flex: 1;
+    padding: 12px;
+    border-radius: 12px;
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+    background: #e7ecf3;
+    transition: 0.25s;
+}
+
+.tab-menu button:hover {
+    background: #d7dfea;
+}
+
+.tab-menu button.active {
+    background: #007bff;
+    color: white;
+    box-shadow: 0 4px 12px rgba(0,123,255,0.3);
+}
+
+/* ---------- INPUT SECTIONS ---------- */
+.input-section { display: none; }
+.input-section.active {
+    display: block;
+    animation: fadeIn 0.4s ease;
+}
+
+.upload-box {
+    padding: 35px;
+    border: 2px dashed #007bff;
+    border-radius: 15px;
+    text-align: center;
+    cursor: pointer;
+    color: #007bff;
+    font-weight: bold;
+    margin-top: 12px;
+    transition: 0.3s;
+}
+
+.upload-box:hover {
+    background: #f1f6ff;
+    transform: scale(1.02);
+}
+
+/* ---------- OUTPUT ---------- */
+#output {
+    margin-top: 20px;
+    padding: 20px;
+    background: #f8f9fa;
+    border-left: 6px solid #007bff;
+    border-radius: 12px;
+    white-space: pre-wrap;
+    min-height: 90px;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: 0.4s ease;
+}
+
+#output.show {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+#dot-loader {
+    display: none;
+    font-size: 16px;
+    font-weight: bold;
+    color: #007bff;
+}
+
+@keyframes dots {
+    0% { content:""; }
+    33% { content:"."; }
+    66% { content:".."; }
+    100% { content:"..."; }
+}
+
+#dot-loader::after {
+    content: "";
+    animation: dots 1s infinite;
+}
+
+/* ---------- META BOX ---------- */
+#meta-box {
+    display: none;
+    padding: 12px;
+    background: #eef6ff;
+    border-left: 5px solid #007bff;
+    border-radius: 10px;
+    margin-top: 15px;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: 0.4s ease;
+}
+
+#meta-box.show {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* ---------- BUTTON ---------- */
+#summ-btn {
+    margin-top: 15px;
+    width: 100%;
+    padding: 15px;
+    background: #007bff;
+    border: none;
+    color: white;
+    border-radius: 12px;
+    font-size: 17px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.25s;
+    box-shadow: 0 6px 18px rgba(0,123,255,0.3);
+    position: relative;
+    overflow: hidden;
+}
+
+#summ-btn:hover {
+    background: #0069df;
+    transform: translateY(-2px);
+}
+
+#summ-btn::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -120%;
+    width: 60%;
+    height: 100%;
+    background: linear-gradient(
+        120deg,
+        transparent,
+        rgba(255,255,255,0.55),
+        transparent
+    );
+    transition: 0.5s;
+}
+
+#summ-btn:hover::after {
+    left: 120%;
+}
+
+#error {
+    color: red;
+    font-weight: bold;
+    margin-top: 10px;
+    display: none;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h2>AI Text Summarizer</h2>
+
+<!-- Tabs -->
+<div class="tab-menu">
+    <button class="active" onclick="switchTab('text-tab', this)">Text</button>
+    <button onclick="switchTab('document-tab', this)">Document</button>
+</div>
+
+<!-- TEXT TAB -->
+<div id="text-tab" class="input-section active">
+    <textarea id="text" placeholder="Paste your text here..."
+              style="width:100%;height:150px;border-radius:12px;border:1px solid #ccc;padding:10px;"></textarea>
+</div>
+
+<!-- DOCUMENT TAB -->
+<div id="document-tab" class="input-section">
+    <div class="upload-box" onclick="document.getElementById('fileInput').click()">📄 Upload PDF / DOCX</div>
+    <input type="file" id="fileInput" accept=".pdf,.docx" style="display:none" onchange="showDocumentInfo()">
+    <div id="document-info" style="margin-top:10px;color:#007bff;font-weight:600;"></div>
+</div>
+
+<label>Summary Length</label>
+<select id="length" style="width:100%;padding:10px;border-radius:12px;margin-bottom:10px;">
+    <option value="short">Short</option>
+    <option value="medium" selected>Medium</option>
+    <option value="long">Long</option>
+</select>
+
+<label>Tone</label>
+<select id="tone" style="width:100%;padding:10px;border-radius:12px;">
+    <option value="professional">Professional</option>
+    <option value="casual">Casual</option>
+    <option value="academic">Academic</option>
+    <option value="friendly">Friendly</option>
+</select>
+
+<div style="margin-top:12px;">
+    <input type="checkbox" id="para">
+    <label for="para">Paraphrase summary</label>
+</div>
+
+<button id="summ-btn" onclick="summarize()">Summarize</button>
+
+<div id="error"></div>
+
+<h3 style="margin-top:25px;">Output</h3>
+
+<div id="dot-loader">Processing</div>
+
+<div id="meta-box">
+    <b>Word Count:</b> <span id="wc">0</span> &nbsp;
+    <b>Read Time:</b> <span id="rt">0</span> min
+</div>
+
+<div id="output">Your summary will appear here…</div>
+
+</div>
+
+<script>
+/* ---------- TAB SWITCHING ---------- */
+function switchTab(id, btn){
+    document.querySelectorAll('.input-section').forEach(e => e.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+
+    document.querySelectorAll('.tab-menu button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+}
+
+/* ---------- FILE INFO ---------- */
+function showDocumentInfo(){
+    const f = document.getElementById("fileInput").files[0];
+    if (f) {
+        document.getElementById("document-info").innerText = "📄 " + f.name;
+    }
+}
+
+/* ---------- TYPING EFFECT ---------- */
+function typeOutput(text, elementId, speed=18){
+    const el = document.getElementById(elementId);
+    el.innerHTML = "";
+    el.classList.add("show");
+
+    let i = 0;
+    function type(){
+        if(i < text.length){
+            el.innerHTML += text.charAt(i);
+            i++;
+            setTimeout(type, speed);
+        }
+    }
+    type();
+}
+
+/* ---------- SUMMARIZE ---------- */
+function summarize() {
+
+    const fd = new FormData();
+    const active = document.querySelector('.input-section.active').id;
+
+    if (active === "text-tab") {
+        fd.append("type", "text");
+        fd.append("text", document.getElementById("text").value.trim());
+    }
+    else if (active === "document-tab") {
+        const f = document.getElementById("fileInput").files[0];
+        if (!f) return showError("Upload a file first.");
+
+        if (f.name.endsWith(".pdf")) fd.append("type", "pdf");
+        else fd.append("type", "docx");
+
+        fd.append("file", f);
+    }
+
+    fd.append("length", document.getElementById("length").value);
+    fd.append("tone", document.getElementById("tone").value);
+    fd.append("paraphrase", document.getElementById("para").checked ? "true" : "false");
+
+    document.getElementById("dot-loader").style.display = "block";
+    document.getElementById("output").classList.remove("show");
+    document.getElementById("meta-box").classList.remove("show");
+    document.getElementById("error").style.display = "none";
+
+    fetch("/summarize", { method: "POST", body: fd })
+    .then(r => r.json())
+    .then(data => {
+        document.getElementById("dot-loader").style.display = "none";
+
+        if (data.error) return showError(data.error);
+
+        const summary = data.summary;
+        typeOutput(summary, "output", 18);
+
+        const wc = summary.split(/\s+/).length;
+        document.getElementById("wc").innerText = wc;
+        document.getElementById("rt").innerText = (wc/200).toFixed(2);
+
+        document.getElementById("meta-box").classList.add("show");
+    });
+}
+
+function showError(msg){
+    const e = document.getElementById("error");
+    e.innerText = msg;
+    e.style.display = "block";
+}
+</script>
+
+</body>
+</html>
